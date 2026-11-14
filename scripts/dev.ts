@@ -35,6 +35,9 @@ const turbo = Bun.spawn(
 			THINKRAIL_PORT: String(port),
 			THINKRAIL_WEB_PORT: String(webPort),
 		},
+		// Detached: its own session outside the shell's job group, so a terminal
+		// hang-up can't reach the turbo/vite/host tree (see scripts/SPEC.md).
+		detached: process.platform !== "win32",
 		stdin: "inherit",
 		stdout: "inherit",
 		stderr: "inherit",
@@ -46,6 +49,8 @@ const stop = (): void => {
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
+// A dead launching terminal must not stop the host (scripts/SPEC.md).
+process.on("SIGHUP", () => {});
 
 void openWhenReady(webUrl);
 

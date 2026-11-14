@@ -47,6 +47,8 @@ function attachProcessSignals(server: RunningServer): RunningServer {
 	};
 	process.on("SIGINT", onSignal);
 	process.on("SIGTERM", onSignal);
+	// A terminal hang-up means the launching terminal is gone, not "stop the host".
+	process.on("SIGHUP", () => {});
 	return {
 		get port() {
 			return server.port;
