@@ -20,6 +20,24 @@ Repository-wide development orchestration and conformance gates that do not belo
 - **Allowed deps:** Bun/Node, the developer's authenticated `gh` CLI (read-only, `ci:flakes` only), the TypeScript compiler API, `pi-spec-graph/core` for the canonical spec/frontmatter model, and `mdast-util-from-markdown` for CommonMark block structure; read-only inspection of workspace manifests and source trees; the public package metadata and bundle outputs each check validates; and test-only imports of real product internals when a root harness must prove a cross-package contract without creating a product dependency.
 - **Forbidden:** product runtime logic, a second source of package or feature behavior, editing source as part of a check, or application-internal imports outside focused root contract tests. A root contract test may compose implementations but must not become the protocol source or a product dependency.
 
+The development launcher (`bun run dev`, `dev.ts`) picks a free host and web port, prints the startup
+mark, and runs turbo over the web and server tasks. It spawns turbo **detached** (non-Windows —
+`detached` there opens a console window, and Windows has no terminal-hang-up SIGHUP to begin with) and
+ignores SIGHUP itself, so the stack outlives the terminal that launched it. The reason is a Bun quirk:
+`Bun.spawn` resets the child's `SIGHUP` disposition to the default, so the ignore a `nohup` gives the
+process it execs never reaches a spawned process, and the whole tree below the nohup'd `bun run` wrapper
+(the launcher itself, `bun x turbo`, the watch/vite tasks, the host) has the default disposition. All of
+it also sits in the shell's job group, so when the launching terminal is destroyed **non-cleanly** —
+laptop sleep with the TCP link dying late, a closed terminal window — the shell dies from the pty's
+SIGHUP and its hang-up exit sends SIGHUP to every job group, taking the stack with it; a clean `exit`
+sends nothing, which is why `nohup bun run dev &` used to "usually work". With the detached spawn the
+turbo tree is in its own session outside the job group and no hang-up reaches it. Stopping the
+outliving stack is an intentional SIGTERM to the launcher (its stop path tears the turbo tree down) or
+`pkill -f "turbo run dev"`. `devHangup.test.ts` pins the behavior: it spawns the real stack detached
+(own job group), delivers the job-group SIGHUP, asserts launcher and host survive, then checks the
+SIGTERM stop. The host process makes the same call independently of the launcher — see
+[[submodule-server-host]].
+
 `smoke:logins` boots a throwaway host in a temp HOME/data/pi-agent sandbox (no ambient credentials, real
 network): it runs from the sandbox with `--no-env-file` and `toolHomeEnv`, so neither the repo `.env` nor a
 real tool home leaks in, and the host binds port 0 and reports it. For every provider `provider.status` lists,

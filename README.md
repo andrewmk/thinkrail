@@ -258,6 +258,11 @@ bun install
 bun run dev                          # host + web client together; Ctrl+C stops both
 ```
 
+To run the host on another machine and browse to it, start it with `THINKRAIL_HOST=<ip>` and leave the
+terminal alone: the host and the dev stack ignore terminal hang-up (SIGHUP), so `nohup bun run dev &`
+keeps serving after the terminal or SSH session is closed. Stop the stack with `pkill -f "turbo run
+dev"` or a SIGTERM to the launcher.
+
 ```bash
 bun run --filter @thinkrail/cli dev  # browser launcher
 bun run build:binary                 # standalone CLI artifact

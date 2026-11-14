@@ -165,7 +165,10 @@ channel fan-out, and the process-boot wrapper both launchers share.
   initialization before choosing the serving port, await `createServer` (which idempotently enforces
   runtime bootstrap for low-level embedders), and write the `listening on` info line (see
   `submodule-server-log`). Its
-  SIGINT/SIGTERM handlers await that same shutdown before process exit. Settling aborts streaming sessions
+  SIGINT/SIGTERM handlers await that same shutdown before process exit; SIGHUP is ignored in every
+  launch mode — a terminal hang-up means the launching terminal is gone, not a stop request, so a host
+  started from a terminal (dev, CLI serve) keeps serving when that terminal dies non-cleanly; SIGINT and
+  SIGTERM remain the only intentional stop signals. Settling aborts streaming sessions
   and waits bounded so pi persists their "Operation aborted" tool results and transcripts land paired,
   except a session blocked on `ask_user_question`: shutdown deliberately leaves that call dangling and the
   next attach repairs it to an answerable ack; explicit user Stop remains the terminal-abort path); `handlers.ts` (the WS method→handler
