@@ -15,7 +15,16 @@ export type {
 } from "@earendil-works/pi-ai";
 
 import type { AgentEvent, AgentMessage, ThinkingLevel } from "@earendil-works/pi-agent-core";
-import type { ImageContent, Message, Model, StopReason, TextContent } from "@earendil-works/pi-ai";
+import type {
+	AssistantMessage,
+	ImageContent,
+	Model,
+	StopReason,
+	SystemMessage,
+	TextContent,
+	ToolResultMessage,
+	UserMessage,
+} from "@earendil-works/pi-ai";
 import type { ProviderAuthKind, ProviderWarning } from "./domain";
 
 const NON_EXECUTABLE_TOOL_CALL_STOP_REASONS: ReadonlySet<string> = new Set([
@@ -310,10 +319,26 @@ export interface ToolResponseDetails {
 	response: unknown;
 }
 
+/**
+ * An image block whose bytes the host serves on demand: `url` is host-relative
+ * (e.g. `/session-images/<workspaceId>/<sessionId>/<hash>`) and the client resolves it against
+ * the transport's HTTP base. Sent by transcript reads to hosts at
+ * `SESSION_IMAGE_REF_PROTOCOL_VERSION`+ so a multi-MB image payload never rides the transcript
+ * frame; live events keep inline `ImageContent`.
+ */
+export interface WireImageRef {
+	type: "image";
+	url: string;
+	mimeType: string;
+}
+
+/** An image block on the wire: inline base64 or a host-served reference. */
+export type WireImage = ImageContent | WireImageRef;
+
 export interface WireCustomMessage<T = unknown> {
 	role: "custom";
 	customType: string;
-	content: string | (TextContent | ImageContent)[];
+	content: string | (TextContent | WireImage)[];
 	display: boolean;
 	details?: T;
 	timestamp: number;
@@ -326,7 +351,13 @@ export interface WireCompactionSummary {
 	timestamp: number;
 }
 
-export type TranscriptMessage = Message | WireCustomMessage | WireCompactionSummary;
+export type TranscriptMessage =
+	| SystemMessage
+	| (Omit<UserMessage, "content"> & { content: string | (TextContent | WireImage)[] })
+	| AssistantMessage
+	| (Omit<ToolResultMessage, "content"> & { content: (TextContent | WireImage)[] })
+	| WireCustomMessage
+	| WireCompactionSummary;
 
 export interface WireBranchSummary {
 	role: "branchSummary";
