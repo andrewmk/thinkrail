@@ -5,6 +5,7 @@ import type {
 	WsResult,
 } from "@thinkrail/contracts";
 import { selectWorkspaceTick, useAppStore } from "../store";
+import { TRANSCRIPT_READ_TIMEOUT_MS } from "./transport";
 import { getTransport } from "./wireTransport";
 
 export interface SkillLoadDependencies {
@@ -83,7 +84,10 @@ const skillLoadRequests = createSkillLoadRequests({
 	noteFsChanged: (payload) => useAppStore.getState().noteFsChanged(payload),
 	workspaceTick: (workspaceId) => selectWorkspaceTick(useAppStore.getState(), workspaceId),
 	createSession: (params) => getTransport().request("session.create", params),
-	getSessionMessages: (params) => getTransport().request("session.getMessages", params),
+	getSessionMessages: (params) =>
+		getTransport().request("session.getMessages", params, {
+			timeoutMs: TRANSCRIPT_READ_TIMEOUT_MS,
+		}),
 	reloadSessionResources: (params) => getTransport().request("session.reloadResources", params),
 });
 

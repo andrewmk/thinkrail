@@ -58,6 +58,7 @@ export {
 	resourceOutcome,
 	resourceRecordId,
 	resourceTallyTotal,
+	SESSION_IMAGES_ROUTE,
 	SETTLE_IDLE_DAYS,
 	SUBAGENT_MAX_CONCURRENT,
 	SYSTEM_LOCALE_PREFERENCE,

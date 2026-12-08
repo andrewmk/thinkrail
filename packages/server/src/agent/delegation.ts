@@ -33,6 +33,7 @@ import { archiveSubagentRun, publishSessionResourcesChanged } from "./chatResour
 import { childBaseExtensionFactories, childExtensionFactories } from "./extensions";
 import { getPiRuntime } from "./piRuntime";
 import { isHostResourceId, isPiSessionId } from "./resourceIdentity";
+import { supportsSessionImageRefs, transcriptToWire } from "./sessionImages";
 import {
 	createRunUsageRecorder,
 	reconcileSubagentUsage,
@@ -196,6 +197,7 @@ export function readChildTranscript(
 	workspaceId: string,
 	parentSessionId: string,
 	childSessionId: string,
+	protocolVersion?: number,
 ): { messages: TranscriptMessage[]; status?: DelegationRunStatus } {
 	assertWorkspaceStorageId(workspaceId);
 	assertSessionId(parentSessionId, "parentSessionId");
@@ -216,9 +218,15 @@ export function readChildTranscript(
 		);
 	}
 	const sessionManager = SessionManager.open(path);
-	const messages = buildSessionContext(sessionManager.getEntries()).messages.filter((message) =>
+	let messages = buildSessionContext(sessionManager.getEntries()).messages.filter((message) =>
 		isTranscriptMessageRole(message.role),
 	) as TranscriptMessage[];
+	if (supportsSessionImageRefs(protocolVersion))
+		messages = transcriptToWire(messages, {
+			workspaceId,
+			parentSessionId,
+			sessionId: childSessionId,
+		});
 	const status = ownedChild?.snapshot?.status;
 	return { messages, ...(status !== undefined ? { status } : {}) };
 }

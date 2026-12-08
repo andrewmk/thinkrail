@@ -9,6 +9,7 @@ export {
 	reloadSessionResourcesWithSkillBaseline,
 } from "./skillLoad";
 export type { ConnectionStatus, TransportOptions } from "./transport";
+export { TRANSCRIPT_READ_TIMEOUT_MS } from "./transport";
 export {
 	getTransport,
 	initTransport,

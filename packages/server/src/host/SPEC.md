@@ -41,7 +41,18 @@ channel fan-out, and the process-boot wrapper both launchers share.
   send `X-Content-Type-Options: nosniff`; active same-origin types (`text/html`,
   `application/xhtml+xml`, `image/svg+xml`) additionally receive
   `Content-Security-Policy: sandbox; default-src 'none'`, so direct navigation cannot execute repository
-  script, the **`/fonts/<file>`** route (`fontRoutes.ts`, ahead of the static fallback) over the
+  script, the **`GET /session-images/<workspaceId>/<sessionId>[/<childSessionId>]/<hash>`** route
+  (method-agnostic, like the other byte routes) serving a transcript image's bytes by content hash — the
+  URL a transcript read hands the client instead of inline base64 (the strip and the byte registry live in
+  [[submodule-server-agent]]): it validates the hash shape, that the workspace exists, and that the session
+  file exists, then serves from the agent module's host-wide LRU, falling back on a miss (host restart,
+  eviction) to a read-only scan of the owning session file for a matching block — a re-opened chat re-reads
+  its transcript and re-registers, which repairs the miss. The hash names immutable content, so the answer
+  carries `Cache-Control: public, max-age=31536000, immutable` with the same `nosniff` + SVG-sandbox CSP as
+  the other byte routes; an unknown hash/session/workspace is 404, which the client's image renderer degrades
+  to its retryable placeholder rather than a broken page. This is what makes an image-heavy chat load on a
+  slow link: the transcript read stays text-sized and each image is its own cached, retryable fetch. Then the
+  **`/fonts/<file>`** route (`fontRoutes.ts`, ahead of the static fallback) over the
   [[submodule-server-fonts]] folder — the host's one HTTP write route and the only route that checks its
   method: `GET` serves a font by its extension's type (`font/ttf|otf|woff|woff2`) with
   `Cache-Control: no-cache` (list URLs carry a content version) and 404s any name `fontFileKind` refuses,

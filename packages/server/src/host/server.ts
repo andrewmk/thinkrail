@@ -17,6 +17,7 @@ import {
 	MCP_PROTOCOL_VERSION,
 	PI_PACKAGES_PROTOCOL_VERSION,
 	PROTOCOL_VERSION,
+	SESSION_IMAGES_ROUTE,
 	USER_FONTS_ROUTE,
 	USER_THEMES_PROTOCOL_VERSION,
 	WORKSPACE_CREATION_PROTOCOL_VERSION,
@@ -147,6 +148,7 @@ import {
 	maybeAutoReReview,
 	setReviewFailedPublisher,
 } from "./requestReview";
+import { serveSessionImage } from "./sessionImageRoutes";
 import {
 	REVIEW_REFRESH_INTERVAL_MS,
 	refreshOpenProjectReviews,
@@ -321,6 +323,9 @@ export async function createServer(options: CreateServerOptions = {}): Promise<R
 			}
 			if (url.pathname.startsWith(USER_FONTS_ROUTE)) {
 				return serveUserFonts(req, url.pathname);
+			}
+			if (url.pathname.startsWith(SESSION_IMAGES_ROUTE)) {
+				return serveSessionImage(url.pathname);
 			}
 			if (staticDir) {
 				return serveStatic(url.pathname, staticDir);

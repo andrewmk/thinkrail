@@ -15,8 +15,17 @@ export class E2eWire {
 
 	private constructor(private readonly socket: WebSocket) {}
 
-	static async connect(port = E2E_PORT, timeoutMs = 10_000): Promise<E2eWire> {
-		const socket = new WebSocket(`ws://localhost:${port}/ws`);
+	/**
+	 * `protocol` advertises the client's protocol version to the host (the web client
+	 * always does); omit it to behave like a pre-handshake (version 0) client.
+	 */
+	static async connect(
+		port = E2E_PORT,
+		options: { timeoutMs?: number; protocol?: number } = {},
+	): Promise<E2eWire> {
+		const { timeoutMs = 10_000, protocol } = options;
+		const query = protocol === undefined ? "" : `?protocol=${protocol}`;
+		const socket = new WebSocket(`ws://localhost:${port}/ws${query}`);
 		await new Promise<void>((resolve, reject) => {
 			const timer = setTimeout(() => {
 				socket.close();

@@ -44,6 +44,26 @@ describe("parseToolResultContent", () => {
 		expect(resultText(result)).toBe(parsed.text);
 	});
 
+	it("accepts host-served ref blocks alongside inline payloads, ignoring empty or unsupported refs", () => {
+		const result = {
+			content: [
+				{ type: "image", data: "cG5n", mimeType: "image/png" },
+				{ type: "image", url: "/session-images/w1/s1/deadbeef", mimeType: "image/png" },
+				{ type: "image", url: "", mimeType: "image/png" },
+				{ type: "image", url: 42, mimeType: "image/png" },
+				{ type: "image", url: "/session-images/w1/s1/cccc", mimeType: "image/svg+xml" },
+				{ type: "image", url: "/session-images/w1/s1/dddd" },
+			],
+		};
+		expect(parseToolResultContent(result)).toEqual({
+			text: "",
+			images: [
+				{ type: "image", data: "cG5n", mimeType: "image/png" },
+				{ type: "image", url: "/session-images/w1/s1/deadbeef", mimeType: "image/png" },
+			],
+		});
+	});
+
 	it("keeps image-only and empty canonical results free of fallback JSON", () => {
 		const image = { type: "image", data: "cG5n", mimeType: "image/png" } as const;
 		expect(parseToolResultContent({ content: [image] })).toEqual({ text: "", images: [image] });

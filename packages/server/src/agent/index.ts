@@ -16,6 +16,7 @@ export {
 	saveCustomEndpoint,
 } from "./customEndpoints";
 export {
+	delegationRootDir,
 	type ReviewSubagentRun,
 	readChildTranscript,
 	refreshSubagentConcurrency,
@@ -116,6 +117,7 @@ export {
 	type ResolveCommentOutcome,
 	setReviewCommentHandler,
 } from "./reviewTool";
+export * from "./sessionImages";
 export * from "./sessionRepair";
 export * from "./sessionState";
 export {

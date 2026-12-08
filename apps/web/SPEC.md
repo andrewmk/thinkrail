@@ -394,12 +394,15 @@ themselves.
   ([[module-ext-ask-user-question]]); the rest of the app has not been swept yet (known gap).
 - **Every host HTTP route the app composes is proxied by the Vite dev server.** The app reaches the host
   over `/ws`, over the two byte routes `/files` and `/blob` (images, PDFs, notebooks, markdown-relative
-  images), always composed through one function (`panels/resourcePane.resourceBytesUrl`), and over
-  `/fonts/` (custom font files and uploads, composed by `transport/fonts.ts`), all on the transport's HTTP
+  images), always composed through one function (`panels/resourcePane.resourceBytesUrl`), over
+  `/session-images/` (transcript image refs — root-relative URLs the host embeds in transcripts), and
+  over `/fonts/`
+  (custom font files and uploads, composed by `transport/fonts.ts`), all on the transport's HTTP
   origin. Under `bun run dev` that origin is Vite, and a route Vite does not proxy answers the SPA
   `index.html` with status 200 — an `<img>` shows nothing and a PDF fetch "succeeds" with HTML, while the
-  host-served build and the e2e suite stay green. `vite.config.ts` therefore proxies `/files`, `/blob` and
-  `/fonts` beside `/ws`, and `devProxy.test.ts` pins the list to the composers' constants. The dev
+  host-served build and the e2e suite stay green. `vite.config.ts` therefore proxies `/files`, `/blob`,
+  `/session-images` and `/fonts` beside `/ws`, and `devProxy.test.ts` pins the list to the composers'
+  constants. The dev
   server binds the same `THINKRAIL_HOST` interface the host server does (default `localhost`), so one
   env var exposes the app on a LAN address; the proxy targets that same address, falling back to
   loopback only for wildcard binds (`0.0.0.0` / `::`) — a server bound to a specific IP rejects

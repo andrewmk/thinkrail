@@ -219,6 +219,8 @@
 	"chat.history.sessionFallback": "session",
 	"chat.history.unmapped": "· not a ThinkRail workspace",
 	"chat.history.workspaceFallback": "workspace",
+	"chat.image.failed": "Image failed to load",
+	"chat.image.retry": "Retry image",
 	"chat.modelPicker.allModels": "All models",
 	"chat.modelPicker.authKind.apiKey": "API key",
 	"chat.modelPicker.authKind.central": "JetBrains AI",

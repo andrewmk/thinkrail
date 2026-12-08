@@ -18,6 +18,11 @@ interface TransportDispatchHooks {
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
+// Safety net for transcript reads: with image bytes stripped to refs the
+// payload is text-sized, so this only guards huge text-only transcripts on a
+// slow link. Raising a per-request timeoutMs is safe (see transport SPEC).
+export const TRANSCRIPT_READ_TIMEOUT_MS = 5 * 60_000;
+
 const NON_REPLAYABLE_CHANNELS: ReadonlySet<string> = new Set([
 	WS_CHANNELS.terminalData,
 	WS_CHANNELS.terminalExit,

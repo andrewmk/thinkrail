@@ -1,9 +1,16 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import type { TranscriptMessage } from "@thinkrail/contracts";
 import { TOOL_RESPONSE_CUSTOM_TYPE } from "@thinkrail/contracts";
-import { messagesToRuntime } from "./hydrate";
-import { deriveRows } from "./rows";
-import { readRunDetails } from "./tools/subagent/runDetails";
+
+const actualTransport = await import("../transport");
+mock.module("../transport", () => ({
+	...actualTransport,
+	hostUrl: (path: string) => `http://127.0.0.1:8123${path}`,
+}));
+
+const { messagesToRuntime } = await import("./hydrate");
+const { deriveRows } = await import("./rows");
+const { readRunDetails } = await import("./tools/subagent/runDetails");
 
 type Message = TranscriptMessage;
 
@@ -33,6 +40,51 @@ test("messagesToRuntime folds a transcript into ordered turns + a toolResults ma
 	).toBe(true);
 
 	expect(toolResults.tc1?.status).toBe("done");
+});
+
+test("host-relative image refs resolve to host-absolute URLs; payloads and foreign URLs pass through", () => {
+	const messages = [
+		{
+			role: "user",
+			content: [
+				{ type: "text", text: "see" },
+				{ type: "image", url: "/session-images/w1/s1/deadbeef", mimeType: "image/png" },
+				{ type: "image", url: "https://example.com/x.png", mimeType: "image/png" },
+			],
+			timestamp: 1,
+		},
+		{
+			role: "toolResult",
+			toolCallId: "tc-img",
+			toolName: "read",
+			content: [
+				{ type: "text", text: "img" },
+				{ type: "image", data: "QUJD", mimeType: "image/png" },
+			],
+			isError: false,
+			timestamp: 2,
+		},
+	] as unknown as Message[];
+	const { turns, toolResults } = messagesToRuntime(messages);
+	const user = turns.find((t) => t.kind === "user");
+	expect(user).toBeDefined();
+	if (user?.kind !== "user") throw new Error("expected a user turn");
+	expect(user.message.content).toEqual([
+		{ type: "text", text: "see" },
+		{
+			type: "image",
+			url: "http://127.0.0.1:8123/session-images/w1/s1/deadbeef",
+			mimeType: "image/png",
+		},
+		{ type: "image", url: "https://example.com/x.png", mimeType: "image/png" },
+	]);
+	expect(toolResults["tc-img"]?.raw).toEqual({
+		content: [
+			{ type: "text", text: "img" },
+			{ type: "image", data: "QUJD", mimeType: "image/png" },
+		],
+		details: undefined,
+	});
 });
 
 test("a scoped append-only hydration preserves existing turn ids", () => {

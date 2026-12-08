@@ -3,7 +3,7 @@ import { useT } from "@thinkrail/locales/react";
 import { Dialog, DialogContent, DialogTitle } from "@thinkrail/ui/dialog";
 import { useEffect, useMemo, useState } from "react";
 import { isConnectedGeneration, useAppStore } from "@/store";
-import { errorText, getTransport, wsErrorCode } from "@/transport";
+import { errorText, getTransport, TRANSCRIPT_READ_TIMEOUT_MS, wsErrorCode } from "@/transport";
 import { ChatActionsContext } from "./ChatActions";
 import { startDetailPolling } from "./detailPolling";
 import { messagesToRuntime } from "./hydrate";
@@ -38,11 +38,15 @@ function useSubagentTranscript({ workspaceId, parentSessionId, childSessionId }:
 		const current = () => isConnectedGeneration(useAppStore.getState(), connectionGeneration);
 		return startDetailPolling({
 			read: () =>
-				getTransport().request("subagent.getTranscript", {
-					workspaceId,
-					parentSessionId,
-					childSessionId,
-				}),
+				getTransport().request(
+					"subagent.getTranscript",
+					{
+						workspaceId,
+						parentSessionId,
+						childSessionId,
+					},
+					{ timeoutMs: TRANSCRIPT_READ_TIMEOUT_MS },
+				),
 			isLive: (response) => current() && isLiveTranscriptStatus(response.status),
 			isPermanentError: (error) => !current() || isPermanentTranscriptError(error),
 			onResult: (response) => {

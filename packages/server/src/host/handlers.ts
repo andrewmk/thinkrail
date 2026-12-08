@@ -1072,8 +1072,13 @@ const handlers: WsHandlers = {
 		return { disposition: nudge.disposition };
 	},
 	"session.activityList": () => [],
-	"session.getMessages": (p) => {
-		return getSessionMessages(p.sessionId, p.workspaceId, getWorkspace(p.workspaceId).worktreePath);
+	"session.getMessages": (p, ctx) => {
+		return getSessionMessages(
+			p.sessionId,
+			p.workspaceId,
+			getWorkspace(p.workspaceId).worktreePath,
+			ctx.protocolVersion,
+		);
 	},
 	"mcp.list": (params) => mcpList(params),
 	"mcp.add": (params) => mcpAdd(params),
@@ -1136,9 +1141,14 @@ const handlers: WsHandlers = {
 		);
 		return { ok: true, targeted } as const;
 	},
-	"subagent.getTranscript": (p) => {
+	"subagent.getTranscript": (p, ctx) => {
 		getWorkspace(p.workspaceId);
-		return readChildTranscript(p.workspaceId, p.parentSessionId, p.childSessionId);
+		return readChildTranscript(
+			p.workspaceId,
+			p.parentSessionId,
+			p.childSessionId,
+			ctx.protocolVersion,
+		);
 	},
 	"session.extUiReply": (params) => {
 		resolveExtUi(params.response);

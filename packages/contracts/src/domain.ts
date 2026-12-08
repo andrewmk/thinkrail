@@ -1681,6 +1681,12 @@ export interface InstalledFontsResult {
 
 /** Serves (`GET`) and accepts (`PUT`) user font files by base name. */
 export const USER_FONTS_ROUTE = "/fonts/";
+/**
+ * Serves (`GET`) a session transcript image by content hash:
+ * `/session-images/<workspaceId>/<sessionId>/<hash>`, or with a subagent transcript
+ * `/session-images/<workspaceId>/child/<parentSessionId>/<childSessionId>/<hash>`.
+ */
+export const SESSION_IMAGES_ROUTE = "/session-images/";
 /** Required on `PUT` uploads: a non-simple header forces a CORS preflight the host never answers. */
 export const USER_FONT_UPLOAD_HEADER = {
 	name: "X-ThinkRail-Request",

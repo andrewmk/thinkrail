@@ -206,10 +206,18 @@ blocks in order into rows; `ChatTurnView` dispatches on row kind:
   fallback, routine or primary, card or bare — passes through one common result-content layer. Once a result
   completes, each valid canonical image block appends a bounded in-card preview with an explicit full-screen
   dialog action; multiple images retain block order. This is content-type behavior, not a `read` special case,
-  and it does not promote or auto-expand the tool. The result bytes are already in the transcript, so preview
-  needs no host fetch and works for paths outside the workspace. Previewable blocks require non-empty data
-  and one of `contracts`' shared raster media types (PNG/JPEG/GIF/WebP); malformed shapes and unsupported
-  media types are ignored, while canonical content arrays are never serialized into base64 JSON.
+  and it does not promote or auto-expand the tool. Previewable blocks carry either inline `data` (live events
+  and older hosts) or a host-relative `url` ref (transcript reads — the bytes travel as refs so a
+  multi-MB image payload never rides the transcript frame; [[module-contracts]]), and both resolve to an
+  `<img>` src without the renderer knowing which: refs are made absolute against the transport's HTTP base at
+  the chat integration seam (hydrate), inline blocks become data URLs. Every transcript image — tool-result
+  preview and dialog, attachment-chip dialog, subagent transcript — renders through the shared **`ChatImage`**
+  component: a placeholder surface while the bytes arrive (lazy for offscreen images), and on a fetch failure
+  a compact error chip (the app's error-chip language) whose click refetches with a cache-busting query —
+  the ref's bytes are content-addressed, so a failed fetch is a connection hiccup, never bad content. The
+  preview works for paths outside the workspace. Previewable blocks require non-empty `data` or a non-empty
+  ref `url` plus one of `contracts`' shared raster media types (PNG/JPEG/GIF/WebP); malformed shapes and
+  unsupported media types are ignored, while canonical content arrays are never serialized into base64 JSON.
 - `activity` — one contiguous run of routine work stays one **collapsed outer disclosure** whose header
   summarizes every atomic step (thinking blocks + routine tool calls). Expanding it preserves tools before
   the first thought as direct rows, then renders each non-empty thinking block as a nested disclosure. When

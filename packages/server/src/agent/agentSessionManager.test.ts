@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, jest, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
@@ -25,6 +26,7 @@ import {
 } from "@earendil-works/pi-ai/providers/faux";
 import { AgentSession, ModelRuntime, SessionManager } from "@earendil-works/pi-coding-agent";
 import type {
+	AgentMessage,
 	AgentSettlement,
 	ExtUiRequest,
 	ImageContent,
@@ -1481,7 +1483,8 @@ test("buildSessionSettings disables image autoResize, and the override survives 
 	expect(settings.getImageAutoResize()).toBe(false);
 });
 
-test("a prompt image reaches the transcript raw — the autoResize override survives pi's loader reload", async () => {
+test("a prompt image reaches the transcript as a host ref — raw bytes stay on disk", async () => {
+	setSessionManagerFactory((cwd) => SessionManager.create(cwd));
 	fauxA.setResponses([fauxAssistantMessage("IMAGE_ACK")]);
 	const cwd = tmpCwd("trpi-raw-image-");
 	const s = await createSession({
@@ -1496,12 +1499,24 @@ test("a prompt image reaches the transcript raw — the autoResize override surv
 		]);
 		const transcript = await getSessionMessages(s.sessionId, "ws-raw-image", cwd);
 		const userMessage = transcript.messages.find((message) => message.role === "user");
+		// The ref's hash is the sha256 of the decoded bytes (content hash).
+		const hash = createHash("sha256").update(Buffer.from(rawImageData, "base64")).digest("hex");
 		expect(userMessage?.content).toEqual([
 			{ type: "text", text: "describe this" },
-			{ type: "image", mimeType: "image/png", data: rawImageData },
+			{
+				type: "image",
+				mimeType: "image/png",
+				url: `/session-images/ws-raw-image/${s.sessionId}/${hash}`,
+			},
 		]);
+		// The on-disk transcript keeps the raw payload — the source of truth a
+		// registry cache miss (restart, eviction) recovers from.
+		const path = (await SessionManager.list(cwd)).find((row) => row.id === s.sessionId)?.path;
+		expect(path).toBeDefined();
+		expect(readFileSync(path as string, "utf8")).toContain(rawImageData);
 	} finally {
 		await removeSession(s.sessionId);
+		setSessionManagerFactory(() => SessionManager.inMemory());
 	}
 });
 
@@ -2553,7 +2568,7 @@ async function expectTypedPastTranscript(
 	expect(messages[askIndex + 1]?.role).toBe("user");
 	expect(JSON.stringify(messages[askIndex + 1])).toContain(typedText);
 	expect(messages.some((message) => message.role === "custom")).toBe(false);
-	expect(assessRespondability(messages, toolCallId, ALL_INTERACTIVE)).toEqual({
+	expect(assessRespondability(messages as AgentMessage[], toolCallId, ALL_INTERACTIVE)).toEqual({
 		ok: false,
 		reason: "superseded",
 	});
@@ -2975,7 +2990,9 @@ test("explicit Stop restores both queues and persists a terminal ask error", asy
 		if (result?.role !== "toolResult") throw new Error("stopped result was not persisted");
 		expect(result.isError).toBe(true);
 		expect(JSON.stringify(result.content)).toContain(TOOL_RESPONSE_STOPPED_ERROR);
-		expect(assessRespondability(transcript.messages, toolCallId, ALL_INTERACTIVE)).toEqual({
+		expect(
+			assessRespondability(transcript.messages as AgentMessage[], toolCallId, ALL_INTERACTIVE),
+		).toEqual({
 			ok: false,
 			reason: "not_awaiting",
 		});
@@ -3039,7 +3056,9 @@ test("graceful settling leaves a live question dangling for restart ack repair",
 		if (repaired?.role !== "toolResult") throw new Error("restart ack was not persisted");
 		expect(repaired.details).toEqual({ kind: "ack" });
 		expect(repaired.isError).toBe(false);
-		expect(assessRespondability(transcript.messages, toolCallId, ALL_INTERACTIVE).ok).toBe(true);
+		expect(
+			assessRespondability(transcript.messages as AgentMessage[], toolCallId, ALL_INTERACTIVE).ok,
+		).toBe(true);
 	} finally {
 		if (hasSession(session.sessionId)) removeSession(session.sessionId);
 		setSessionManagerFactory(() => SessionManager.inMemory());

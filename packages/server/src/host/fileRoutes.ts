@@ -29,11 +29,11 @@ function contentHeaders(
 	};
 }
 
-function notFound(headers?: Record<string, string>): Response {
+export function notFound(headers?: Record<string, string>): Response {
 	return new Response("not found", { status: 404, ...(headers ? { headers } : {}) });
 }
 
-function decoded(segment: string): string | null {
+export function decoded(segment: string): string | null {
 	try {
 		return decodeURIComponent(segment);
 	} catch {
@@ -41,7 +41,7 @@ function decoded(segment: string): string | null {
 	}
 }
 
-function head(rest: string): { segment: string; remainder: string } | null {
+export function head(rest: string): { segment: string; remainder: string } | null {
 	const slash = rest.indexOf("/");
 	if (slash <= 0) return null;
 	const segment = decoded(rest.slice(0, slash));

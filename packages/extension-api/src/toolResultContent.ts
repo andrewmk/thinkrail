@@ -1,10 +1,11 @@
-import { ACCEPTED_IMAGE_TYPES, type ImageContent } from "@thinkrail/contracts";
+import { ACCEPTED_IMAGE_TYPES, type WireImage } from "@thinkrail/contracts";
 
 const acceptedImageTypes = new Set(ACCEPTED_IMAGE_TYPES);
 
 export interface ParsedToolResultContent {
 	text: string;
-	images: ImageContent[];
+	/** Inline payloads and host-relative ref blocks alike — the renderers resolve both. */
+	images: WireImage[];
 }
 
 export function toolValueText(value: unknown): string {
@@ -31,27 +32,26 @@ export function parseToolResultContent(result: unknown): ParsedToolResultContent
 	}
 
 	const text: string[] = [];
-	const images: ImageContent[] = [];
+	const images: WireImage[] = [];
 	for (const block of content) {
 		if (typeof block !== "object" || block === null) continue;
 		const candidate = block as {
 			type?: unknown;
 			text?: unknown;
 			data?: unknown;
+			url?: unknown;
 			mimeType?: unknown;
 		};
 		if (candidate.type === "text" && typeof candidate.text === "string") {
 			text.push(candidate.text);
 			continue;
 		}
-		if (
-			candidate.type === "image" &&
-			typeof candidate.data === "string" &&
-			candidate.data.length > 0 &&
-			typeof candidate.mimeType === "string" &&
-			acceptedImageTypes.has(candidate.mimeType)
-		) {
+		if (candidate.type !== "image" || typeof candidate.mimeType !== "string") continue;
+		if (!acceptedImageTypes.has(candidate.mimeType)) continue;
+		if (typeof candidate.data === "string" && candidate.data.length > 0) {
 			images.push({ type: "image", data: candidate.data, mimeType: candidate.mimeType });
+		} else if (typeof candidate.url === "string" && candidate.url.length > 0) {
+			images.push({ type: "image", url: candidate.url, mimeType: candidate.mimeType });
 		}
 	}
 	return { text: text.join(""), images };

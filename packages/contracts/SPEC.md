@@ -219,6 +219,23 @@ the palette ranks with — kept here so host-side search can rank with the same 
     the server's transcript filter and history index, whose alignment keeps a history hit's `messageIndex`
     valid against the client's `turnIdByMessageIndex` — a role added to one side but not the other would
     silently shift every later jump anchor.
+    **Image bytes ride the wire as references, not inline.** pi persists image content inline as
+    base64; a transcript read that forwarded it would put the full byte weight of a chat (up to 24MB per
+    read) on one WS frame, which outlives the client's read timeout on a slow link and fails the whole
+    load. So transcript reads (`session.getMessages`, `subagent.getTranscript`) rewrite every image block
+    to a **`WireImageRef`** (`{ type: "image", url, mimeType }`), `url` **host-relative**
+    (`/session-images/<workspaceId>/<sessionId>/<hash>`; child transcripts add the parent/child ids — the
+    host cannot know its public origin, the client composes the absolute URL against its HTTP base, the
+    established `hostUrl` pattern) and `<hash>` the **sha256 of the decoded image bytes**: content-
+    addressing keeps a ref stable across compaction and transcript rewrites (message/block indices shift,
+    hashes don't), dedupes identical images, and makes the URL's bytes immutable — the host serves them
+    over HTTP with `immutable` caching ([[submodule-server-host]]), so each image is a browser-parallel,
+    cached, retryable fetch and the transcript frame stays text-sized. The user/toolResult/custom content
+    arrays widen to **`WireImage = ImageContent | WireImageRef`** — additive: a new client against an old
+    host receives `data` and renders as before. Stripping is gated on the connection advertising
+    **`SESSION_IMAGE_REF_PROTOCOL_VERSION`** (v106, the current `PROTOCOL_VERSION`); a connection with no
+    handshake (version 0) receives inline bytes. Live `pi.event` frames and the send path keep inline
+    `ImageContent` (outstanding, not part of this gate — see the task deferrals).
   - **Chat titles** — `SessionSummary.title` is the read projection of pi's durable name, `""` while
     the session has none; clients word that default in their own language (no English placeholder crosses
     the wire). The additive `session.rename` mutation takes

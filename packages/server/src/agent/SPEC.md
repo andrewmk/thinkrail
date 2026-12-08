@@ -393,7 +393,19 @@ re-opened transcripts provider-valid.
     kept precisely because pi's resolved transcript is all that survives, so dropping it would hand the
     client a chat that starts mid-conversation with nothing to explain the gap. Which roles those are is
     **not decided here**: the filter is contracts' `isTranscriptMessageRole`, shared with `history`'s index
-    so the two cannot drift and shift `messageIndex`), plus **`ensureSessionAttached(sessionId, workspaceId, cwd)`** — the same single-flighted
+    so the two cannot drift and shift `messageIndex`). **Image blocks leave the read as refs**: for a
+    connection advertising `SESSION_IMAGE_REF_PROTOCOL_VERSION`+, every image block with inline `data` is
+    rewritten to a `WireImageRef` whose host-relative `url` is
+    `/session-images/<workspaceId>/<sessionId>/<hash>` (child transcripts: `…/child/<parentSessionId>/<childSessionId>/<hash>`) and
+    whose `<hash>` is the sha256 of the **decoded** image bytes — content-addressed, so a ref stays valid
+    across compaction, `repairDanglingToolCalls` rewrites, and re-reads, and identical images dedupe (the
+    wire contract and why: [[module-contracts]]). Each strip registers `hash → { bytes, mimeType }` in a
+    host-wide bounded LRU (~256 MiB) that the host module's `/session-images` route serves; a cache miss
+    (host restart, eviction) falls back to a read-only scan of the owning session file for a matching
+    block — misses are rare because the strip populates the cache in the same read that answers with the
+    ref. `readChildTranscript` strips identically, so subagent transcripts never carry bytes either. An
+    older connection (no handshake / below the gate) receives the inline blocks unchanged), plus
+    **`ensureSessionAttached(sessionId, workspaceId, cwd)`** — the same single-flighted
     re-open with no transcript read, for a caller that only needs the session *promptable* again (the
     review send's follow-up into an existing chat). It answers **`false` only when the id names no transcript
     in that cwd** — the sole case a caller may recover from by starting a new chat — and **throws** on

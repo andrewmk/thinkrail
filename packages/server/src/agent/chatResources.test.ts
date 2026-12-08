@@ -17,7 +17,12 @@ import {
 	fauxToolCall,
 } from "@earendil-works/pi-ai/providers/faux";
 import { AgentSession, ModelRuntime, SessionManager } from "@earendil-works/pi-coding-agent";
-import { resourceRecordId, type SessionResources, type SessionState } from "@thinkrail/contracts";
+import {
+	type AgentMessage,
+	resourceRecordId,
+	type SessionResources,
+	type SessionState,
+} from "@thinkrail/contracts";
 import type { BackgroundCommandSnapshot, BackgroundCommands } from "pi-background-commands";
 import type { ChildHandle } from "pi-delegation";
 import { interactiveTools } from "../extensions";
@@ -1798,12 +1803,14 @@ test("stopped command completion cannot strand a live question across polite shu
 		]);
 		expect(
 			assessRespondability(
-				reopened.messages,
+				reopened.messages as AgentMessage[],
 				toolCallId,
 				interactiveTools(() => false),
 			).ok,
 		).toBe(true);
-		expect(SessionManager.open(path).buildSessionContext().messages.at(-1)).toEqual(ack[0]);
+		expect(SessionManager.open(path).buildSessionContext().messages.at(-1)).toEqual(
+			ack[0] as AgentMessage | undefined,
+		);
 		const reopenedResources = await getSessionResources(p.workspaceId, p.sessionId, p.cwd);
 		expect(reopenedResources.commands).toMatchObject([{ id, status: "stopped" }]);
 		expect(reopenedResources.commands[0]?.interrupted).toBeUndefined();
@@ -1820,7 +1827,7 @@ test("stopped command completion cannot strand a live question across polite shu
 		expect(JSON.stringify(answered.messages)).toContain("RESOURCE_QUESTION_RESTART_ANSWERED");
 		expect(
 			assessRespondability(
-				answered.messages,
+				answered.messages as AgentMessage[],
 				toolCallId,
 				interactiveTools(() => false),
 			),

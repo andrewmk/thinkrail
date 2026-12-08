@@ -480,8 +480,11 @@ export type WsChannel = (typeof WS_CHANNELS)[keyof typeof WS_CHANNELS];
 export const TOOL_RESPONSE_CUSTOM_TYPE = "tool-response";
 const LEGACY_ASK_ANSWERS_CUSTOM_TYPE = "ask-user-answers";
 
-export interface ToolResponseMessage extends WireCustomMessage<ToolResponseDetails> {
+export interface ToolResponseMessage
+	extends Omit<WireCustomMessage<ToolResponseDetails>, "content"> {
 	customType: typeof TOOL_RESPONSE_CUSTOM_TYPE;
+	/** Tool responses are plain text on the wire; they never carry image blocks. */
+	content: string;
 	details: ToolResponseDetails;
 }
 

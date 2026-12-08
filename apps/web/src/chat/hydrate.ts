@@ -1,4 +1,9 @@
-import type { AgentSettlement, TranscriptMessage } from "@thinkrail/contracts";
+import type {
+	AgentSettlement,
+	TextContent,
+	TranscriptMessage,
+	WireImage,
+} from "@thinkrail/contracts";
 import {
 	customMessageText,
 	isBackgroundCommandCompletionMessage,
@@ -9,6 +14,7 @@ import {
 	readToolResponseMessage,
 } from "@thinkrail/contracts";
 import { randomUuid, userText } from "../lib";
+import { hostUrl } from "../transport";
 import { assistantFailure } from "./assistantFailure";
 import { insertRoundCloser } from "./roundCloser";
 import type { ChatTurn, ToolResultState } from "./types";
@@ -34,6 +40,23 @@ function transcriptTurnId(
 		: randomUuid();
 }
 
+/**
+ * Transcript image refs arrive host-relative; the store keeps them absolute so
+ * presentational renderers can use the URL as an `<img>` src. The URL's bytes
+ * are content-addressed, so the resolved URL never changes under it.
+ */
+function resolveImageRefs(
+	content: string | readonly (TextContent | WireImage)[],
+): string | (TextContent | WireImage)[] {
+	if (typeof content === "string") return content;
+	return content.map((block) => {
+		if (block.type === "image" && "url" in block && block.url.startsWith("/")) {
+			return { ...block, url: hostUrl(block.url) };
+		}
+		return block;
+	});
+}
+
 export function messagesToRuntime(
 	messages: TranscriptMessage[],
 	lastSettlement?: AgentSettlement | null,
@@ -49,7 +72,11 @@ export function messagesToRuntime(
 		if (message.role === "user") {
 			if (!isControlMessage(userText(message.content))) {
 				turnId = transcriptTurnId(message, index, options);
-				turns.push({ kind: "user", id: turnId, message });
+				turns.push({
+					kind: "user",
+					id: turnId,
+					message: { ...message, content: resolveImageRefs(message.content) },
+				});
 			}
 		} else if (message.role === "assistant") {
 			if (isRetriedAttempt(messages, index)) {
@@ -68,7 +95,7 @@ export function messagesToRuntime(
 		} else if (message.role === "toolResult") {
 			toolResults[message.toolCallId] = {
 				status: message.isError ? "error" : "done",
-				raw: { content: message.content, details: message.details },
+				raw: { content: resolveImageRefs(message.content), details: message.details },
 			};
 		} else if (toolResponse) {
 			toolResponses[toolResponse.toolCallId] = toolResponse.response;

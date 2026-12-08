@@ -321,10 +321,10 @@ export interface ToolResponseDetails {
 
 /**
  * An image block whose bytes the host serves on demand: `url` is host-relative
- * (e.g. `/session-images/<workspaceId>/<sessionId>/<hash>`) and the client resolves it against
- * the transport's HTTP base. Sent by transcript reads to hosts at
- * `SESSION_IMAGE_REF_PROTOCOL_VERSION`+ so a multi-MB image payload never rides the transcript
- * frame; live events keep inline `ImageContent`.
+ * (e.g. `/session-images/<workspaceId>/<sessionId>/<hash>`, `<hash>` the sha256 hex of the
+ * decoded image bytes) and the client resolves it against the transport's HTTP base. Sent by
+ * transcript reads to hosts at `SESSION_IMAGE_REF_PROTOCOL_VERSION`+ so a multi-MB image payload
+ * never rides the transcript frame; live events keep inline `ImageContent`.
  */
 export interface WireImageRef {
 	type: "image";
@@ -334,6 +334,11 @@ export interface WireImageRef {
 
 /** An image block on the wire: inline base64 or a host-served reference. */
 export type WireImage = ImageContent | WireImageRef;
+
+/** A user message as sent on the wire: its images may be host-served refs. */
+export type WireUserMessage = Omit<UserMessage, "content"> & {
+	content: string | (TextContent | WireImage)[];
+};
 
 export interface WireCustomMessage<T = unknown> {
 	role: "custom";
@@ -353,7 +358,7 @@ export interface WireCompactionSummary {
 
 export type TranscriptMessage =
 	| SystemMessage
-	| (Omit<UserMessage, "content"> & { content: string | (TextContent | WireImage)[] })
+	| WireUserMessage
 	| AssistantMessage
 	| (Omit<ToolResultMessage, "content"> & { content: (TextContent | WireImage)[] })
 	| WireCustomMessage

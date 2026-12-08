@@ -16,7 +16,11 @@ batches high-frequency Pi events without allowing later wire messages to overtak
 
 - **Owns:** `transport.ts` (`WsTransport`: id-correlated `request` — replies time out after 60s unless the
   caller raises `timeoutMs`, which a request the host answers *only once a human has* must do (an open
-  folder dialog: a fired timeout also drops the reply that follows it) —, the **`?client=` page identity** and
+  folder dialog: a fired timeout also drops the reply that follows it); transcript reads —
+  `session.getMessages` and `subagent.getTranscript` — raise it to **`TRANSCRIPT_READ_TIMEOUT_MS`** (5 min):
+  their payload is text-sized now that transcript reads carry image *refs*, not bytes ([[module-contracts]]),
+  so the raised ceiling is a safety net for a huge text-only transcript on a slow link, not a bytes budget
+  —, the **`?client=` page identity** and
   **`?protocol=` current wire version** it appends to the socket URL (the identity is minted lazily and *not*
   via the secure-context-only `crypto.randomUUID`, so a plain-http remote origin still boots; it spans
   reconnects but not reloads, correlating replayed requests and terminal stream routing while host-owned PTY

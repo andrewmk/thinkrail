@@ -89,8 +89,11 @@ The host retains registration, lifecycle and ordering; `define*` helpers preserv
 
 Canonical tool-result parsing remains shared by renderer text extraction and the host's common image
 layer: accept only well-formed supported image blocks, preserve text-block order, and fall back to
-readable values for noncanonical results. Props-driven renderers receive optional file navigation from
-the host, never acquire it from a store or transport. Extension composition rules live in
+readable values for noncanonical results. An accepted image block is either an inline `data` payload or
+a host-relative `url` ref (transcript reads carry refs, not bytes — [[module-contracts]]), so
+`ParsedToolResultContent.images` is `WireImage[]` and renderers resolve both without knowing which they
+received; the distinction is additive for extension authors. Props-driven renderers receive optional file
+navigation from the host, never acquire it from a store or transport. Extension composition rules live in
 [[module-thinkrail-extensions]].
 
 ## Verification

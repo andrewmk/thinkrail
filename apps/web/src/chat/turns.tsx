@@ -14,9 +14,9 @@ import {
 } from "@remixicon/react";
 import type {
 	GitDiffScope,
-	ImageContent,
 	ReviewFixDetails,
-	UserMessage,
+	WireImage,
+	WireUserMessage,
 } from "@thinkrail/contracts";
 import type { ToolRenderProps } from "@thinkrail/extension-api/web";
 import { useT } from "@thinkrail/locales/react";
@@ -37,6 +37,7 @@ import { type AssistantFailure, errorTurnText, subscriptionLimit } from "./assis
 import { AssistantMarkdown } from "./assistantLinks";
 import { BackgroundCommandResult, SubagentResult } from "./BackgroundResult";
 import { useChatActions } from "./ChatActions";
+import { ChatImage } from "./ChatImage";
 import { CopyButton } from "./CopyButton";
 import { NoticeLink } from "./ExtraUsageNotice";
 import { ToolPromptSlot } from "./ExtUiPrompt";
@@ -187,13 +188,14 @@ function ChatTurnViewImpl({
  */
 export const ChatTurnView = memo(ChatTurnViewImpl);
 
-function userAttachments(content: UserMessage["content"], names?: string[]) {
+function userAttachments(content: WireUserMessage["content"], names?: string[]) {
 	if (typeof content === "string") return [];
 	const seen = new Map<string, number>();
 	return content
 		.filter((c) => c.type === "image")
 		.map((img, i) => {
-			const tail = img.data.slice(-24);
+			// A ref's URL ends in the content hash — already unique; inline payloads dedup by tail.
+			const tail = "data" in img ? img.data.slice(-24) : img.url;
 			const n = seen.get(tail) ?? 0;
 			seen.set(tail, n + 1);
 			return { key: `${tail}-${n}`, label: names?.[i] ?? img.mimeType, img };
@@ -212,9 +214,10 @@ const USER_BUBBLE = cn("max-w-[85%]", USER_BUBBLE_BASE);
 const USER_SIDE_UNBOUNDED_CLAMP =
 	"[[data-line-width-bounded=false]_&]:max-w-[calc(100cqw-2*var(--chat-gutter))]";
 
-function AttachmentChip({ label, img }: { label: string; img: ImageContent }) {
+function AttachmentChip({ label, img }: { label: string; img: WireImage }) {
 	const t = useT();
 	const [open, setOpen] = useState(false);
+	const src = "data" in img ? `data:${img.mimeType};base64,${img.data}` : img.url;
 	return (
 		<>
 			<FileChip
@@ -233,9 +236,10 @@ function AttachmentChip({ label, img }: { label: string; img: ImageContent }) {
 						<DialogTitle>{label}</DialogTitle>
 					</DialogHeader>
 					<div className="min-h-0 flex-1 overflow-auto">
-						<img
-							src={`data:${img.mimeType};base64,${img.data}`}
+						<ChatImage
+							src={src}
 							alt=""
+							lazy={false}
 							className="max-h-[80vh] max-w-full rounded-sm"
 						/>
 					</div>
@@ -285,7 +289,7 @@ function UserTurn({
 	agentResponded,
 }: {
 	id: string;
-	message: UserMessage;
+	message: WireUserMessage;
 	attachmentNames?: string[] | undefined;
 	agentResponded: boolean;
 }) {

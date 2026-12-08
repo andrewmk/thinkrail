@@ -134,6 +134,7 @@ import {
 import { catalogProviderAuth } from "./providerAuth";
 import { REQUEST_REVIEW_TOOL_NAME } from "./requestReviewTool";
 import { projectSessionEvent } from "./sessionEventProjection";
+import { supportsSessionImageRefs, transcriptToWire } from "./sessionImages";
 import { repairDanglingToolCalls } from "./sessionRepair";
 import { deriveSessionState } from "./sessionState";
 import type { SkillAdmissionContext } from "./skillAdmission";
@@ -2119,6 +2120,7 @@ async function getSessionMessagesInternal(
 	sessionId: string,
 	workspaceId: string,
 	cwd: string,
+	protocolVersion?: number,
 ): Promise<{ summary: SessionSummary; messages: TranscriptMessage[] }> {
 	const lifecycleToken = captureWorkspaceLifecycle(workspaceId);
 	if (
@@ -2134,15 +2136,22 @@ async function getSessionMessagesInternal(
 		entry = sessions.get(sessionId);
 		if (!entry) throw new Error(`Unknown session: ${sessionId}`);
 	}
-	return { summary: summaryOf(sessionId, entry), messages: transcriptMessages(entry.session) };
+	const messages = transcriptMessages(entry.session);
+	return {
+		summary: summaryOf(sessionId, entry),
+		messages: supportsSessionImageRefs(protocolVersion)
+			? transcriptToWire(messages, { workspaceId, sessionId })
+			: messages,
+	};
 }
 
 export function getSessionMessages(
 	sessionId: string,
 	workspaceId: string,
 	cwd: string,
+	protocolVersion?: number,
 ): Promise<{ summary: SessionSummary; messages: TranscriptMessage[] }> {
-	return getSessionMessagesInternal(sessionId, workspaceId, cwd);
+	return getSessionMessagesInternal(sessionId, workspaceId, cwd, protocolVersion);
 }
 
 export async function respondToTool(
